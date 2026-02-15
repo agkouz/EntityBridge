@@ -1,52 +1,55 @@
 import React from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, useAuth } from './context/AuthContext'
+import Layout from './components/Layout'
+import LoginPage from './pages/LoginPage'
+import DashboardPage from './pages/DashboardPage'
+import SourceSystemsPage from './pages/SourceSystemsPage'
+import EntityRecordsPage from './pages/EntityRecordsPage'
+import CanonicalCustomersPage from './pages/CanonicalCustomersPage'
+import MappingLinksPage from './pages/MappingLinksPage'
+import MatchSuggestionsPage from './pages/MatchSuggestionsPage'
+import AuditLogPage from './pages/AuditLogPage'
 
-const summaryItems = [
-  {
-    title: 'Unified Identity Graph',
-    description: 'Link CRM, ERP, and Logistics identities into canonical customers.',
-  },
-  {
-    title: 'Audit-First',
-    description: 'Immutable logs document every mapping, merge, and stewardship action.',
-  },
-  {
-    title: 'Data Quality Insights',
-    description: 'Surface match suggestions, conflicts, and coverage metrics for stewards.',
-  },
-]
+function RequireAuth({ children }) {
+  const { user, loading } = useAuth()
+  if (loading) return <p className="loading-full">Loading...</p>
+  if (!user) return <Navigate to="/login" replace />
+  return children
+}
 
-function App() {
+function AppRoutes() {
+  const { user, loading } = useAuth()
+  if (loading) return <p className="loading-full">Loading...</p>
+
   return (
-    <main className="page">
-      <header className="hero">
-        <div>
-          <p className="eyebrow">EntityBridge</p>
-          <h1>Unified Customer Mapping &amp; Reconciliation</h1>
-          <p className="lede">
-            A Django + React starter stack with PostgreSQL foundations for ingesting, reconciling,
-            and auditing customer identities across enterprise systems.
-          </p>
-        </div>
-        <div className="cta-panel">
-          <p className="cta-title">Stack Overview</p>
-          <ul>
-            <li><strong>Backend:</strong> Django, PostgreSQL</li>
-            <li><strong>Frontend:</strong> React + Vite</li>
-            <li><strong>Health Endpoint:</strong> /health</li>
-          </ul>
-        </div>
-      </header>
-
-      <section className="grid">
-        {summaryItems.map((item) => (
-          <article key={item.title} className="card">
-            <h2>{item.title}</h2>
-            <p>{item.description}</p>
-          </article>
-        ))}
-      </section>
-    </main>
+    <Routes>
+      <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
+      <Route
+        element={
+          <RequireAuth>
+            <Layout />
+          </RequireAuth>
+        }
+      >
+        <Route index element={<DashboardPage />} />
+        <Route path="source-systems" element={<SourceSystemsPage />} />
+        <Route path="entity-records" element={<EntityRecordsPage />} />
+        <Route path="canonical-customers" element={<CanonicalCustomersPage />} />
+        <Route path="mapping-links" element={<MappingLinksPage />} />
+        <Route path="match-suggestions" element={<MatchSuggestionsPage />} />
+        <Route path="audit-log" element={<AuditLogPage />} />
+      </Route>
+    </Routes>
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}
